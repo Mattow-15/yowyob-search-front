@@ -1,0 +1,2 @@
+# Le vrai fichier de secrets ne doit jamais être commité
+.env

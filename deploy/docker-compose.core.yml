@@ -1,0 +1,55 @@
+# =============================================================================
+# Yowyob Search — FRONTEND (Next.js), déploiement sur le serveur du Kernel.
+#
+# Le backend (yowyob-search) et les embeddings sont déployés depuis le dépôt
+# yowyob-search-back. Les deux projets se retrouvent sur le réseau Docker partagé
+# « yowyob » : le front y joint le backend par son nom de service, yowyob-search.
+#
+# Utilisation (sur le serveur, dans le dossier contenant ce fichier et le .env) :
+#   cp .env.core.example .env        # puis remplir les valeurs
+#   docker compose -f docker-compose.core.yml config     # vérifie que rien ne manque
+#   docker compose -f docker-compose.core.yml up -d
+#
+# Les variables marquées « :? » sont obligatoires : docker compose refuse de démarrer sans.
+# =============================================================================
+
+services:
+  search-front:
+    image: "${SEARCH_FRONTEND_IMAGE:?SEARCH_FRONTEND_IMAGE requis - ex. ghcr.io/mattow-15/yowyob-search-front:sha-xxxx}"
+    pull_policy: always
+    restart: unless-stopped
+    mem_limit: "${FRONT_MEM_LIMIT:-768m}"
+    environment:
+      NEXTAUTH_URL: "https://${SEARCH_DOMAIN:-search.yowyob.com}"
+      AUTH_URL: "https://${SEARCH_DOMAIN:-search.yowyob.com}"
+      NEXTAUTH_SECRET: "${SEARCH_FRONTEND_AUTH_SECRET:?SEARCH_FRONTEND_AUTH_SECRET requis - openssl rand -base64 32}"
+      AUTH_SECRET: "${SEARCH_FRONTEND_AUTH_SECRET:?SEARCH_FRONTEND_AUTH_SECRET requis}"
+      AUTH_TRUST_HOST: "true"
+      # Connexion Google : optionnelle (le front démarre sans).
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+      # Proxy /api/gateway → backend (clés injectées côté serveur, jamais exposées au navigateur).
+      BACKEND_API_URL: "${BACKEND_API_URL:-http://yowyob-search:8080}"
+      AUTH_BACKEND_URL: "${KERNEL_BASE_URL:-http://kernel-core-kernel-layer-1:8080}"
+      BACKEND_API_CLIENT_ID: "${BACKEND_API_CLIENT_ID:?BACKEND_API_CLIENT_ID requis - client application du Kernel}"
+      BACKEND_API_KEY: "${BACKEND_API_KEY:?BACKEND_API_KEY requis - clé de la client application du Kernel}"
+      BACKEND_API_TENANT_ID: "${TENANT_ID:?TENANT_ID requis}"
+      # Chat IA du front : même compte et même modèle que le backend.
+      GROQ_API_KEY: "${GROQ_API_KEY:?GROQ_API_KEY requis}"
+      GROQ_MODEL: "${GROQ_MODEL:?GROQ_MODEL requis - modèle actif sur le compte Groq (llama-3.3-70b-versatile est désactivé)}"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.search-front.rule=Host(`${SEARCH_DOMAIN:-search.yowyob.com}`)"
+      - "traefik.http.routers.search-front.entrypoints=websecure"
+      - "traefik.http.routers.search-front.tls=true"
+      - "traefik.http.routers.search-front.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.search-front.priority=10"
+      - "traefik.http.services.search-front.loadbalancer.server.port=3000"
+      - "traefik.docker.network=${YOWYOB_NETWORK:-yowyob}"
+    networks:
+      - yowyob
+
+networks:
+  yowyob:
+    external: true
+    name: "${YOWYOB_NETWORK:-yowyob}"
