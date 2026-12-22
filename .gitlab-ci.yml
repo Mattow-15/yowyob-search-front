@@ -1,0 +1,18 @@
+# Chaîne de déploiement yowyob : chaque poussée sur main construit l'image et la déploie
+# sur le serveur de développement (search-dev.yowyob.com). La production n'est jamais automatique.
+include:
+  - project: 'stsafack/yowyob-deploy-agent'
+    ref: main
+    file: '/ci/modele-service.yml'
+
+variables:
+  SERVICE: yowyob-search-front
+  DOSSIER_DEV: /home/gi/yowyob-search-front
+  CONTENEUR: yowyob-search-front
+  SONDE_DEV: https://search-dev.yowyob.com/
+  SERVICE_COMPOSE: search-front
+  PUBLICATION: "non"
+  # Dockerfile racine (copie de .github/Dockerfile, voir son en-tête).
+  FICHIER_DOCKER: Dockerfile
+  # NEXT_PUBLIC_API_URL reste vide : le navigateur appelle /api/... sur le même domaine,
+  # que Traefik envoie au backend.
