@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import Groq from 'groq-sdk';
+import { AI_ENABLED } from '@/lib/constants/app-config';
 
 export const runtime = 'nodejs';
 
@@ -50,6 +51,12 @@ RÈGLES STRICTES :
 }
 
 export async function POST(req: NextRequest) {
+  if (!AI_ENABLED) {
+    return new Response(JSON.stringify({ error: 'IA désactivée' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
   const { query, context, history, userCity }: {
     query: string;
     context: ContextDoc[];

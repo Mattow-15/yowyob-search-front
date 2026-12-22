@@ -1,4 +1,10 @@
 /**
+ * Fonctionnalités IA (panneau de réponse, chat, FAQ générée). Désactivées par défaut.
+ * Variable figée au build : NEXT_PUBLIC_AI_ENABLED=true pour les réactiver.
+ */
+export const AI_ENABLED = process.env.NEXT_PUBLIC_AI_ENABLED === 'true';
+
+/**
  * Application configuration constants
  * @author Matteo Owona, Rouchda Yampen
  * @date 2024-12-05

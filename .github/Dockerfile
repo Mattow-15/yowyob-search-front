@@ -7,6 +7,9 @@ COPY package.json package-lock.json* ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 ARG NEXT_PUBLIC_API_URL
+# IA désactivée par défaut ; --build-arg NEXT_PUBLIC_AI_ENABLED=true pour la réactiver
+ARG NEXT_PUBLIC_AI_ENABLED=false
+ENV NEXT_PUBLIC_AI_ENABLED=$NEXT_PUBLIC_AI_ENABLED
 ARG NEXTAUTH_SECRET=build-time-placeholder-overridden-at-runtime
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_URL

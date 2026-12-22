@@ -8,15 +8,26 @@
 # Utilisation (sur le serveur, dans le dossier contenant ce fichier et le .env) :
 #   cp .env.core.example .env        # puis remplir les valeurs
 #   docker compose -f docker-compose.core.yml config     # vérifie que rien ne manque
-#   docker compose -f docker-compose.core.yml up -d
+#   docker compose -f docker-compose.core.yml up -d --build
+#
+# L'image est CONSTRUITE SUR LE SERVEUR à partir de ce dépôt (section build:),
+# aucun registre d'images n'est nécessaire. --build reconstruit après un git pull.
 #
 # Les variables marquées « :? » sont obligatoires : docker compose refuse de démarrer sans.
 # =============================================================================
 
 services:
   search-front:
-    image: "${SEARCH_FRONTEND_IMAGE:?SEARCH_FRONTEND_IMAGE requis - ex. ghcr.io/mattow-15/yowyob-search-front:sha-xxxx}"
-    pull_policy: always
+    build:
+      context: ..
+      dockerfile: .github/Dockerfile
+      args:
+        # Vide = appels relatifs (/api/search → réécrit vers /api/gateway par next.config.mjs)
+        NEXT_PUBLIC_API_URL: "${NEXT_PUBLIC_API_URL:-}"
+        # IA figée dans le bundle au build : false par défaut
+        NEXT_PUBLIC_AI_ENABLED: "${NEXT_PUBLIC_AI_ENABLED:-false}"
+    image: "${SEARCH_FRONTEND_IMAGE:-yowyob-search-front:local}"
+    pull_policy: build
     restart: unless-stopped
     mem_limit: "${FRONT_MEM_LIMIT:-768m}"
     environment:
@@ -34,9 +45,10 @@ services:
       BACKEND_API_CLIENT_ID: "${BACKEND_API_CLIENT_ID:?BACKEND_API_CLIENT_ID requis - client application du Kernel}"
       BACKEND_API_KEY: "${BACKEND_API_KEY:?BACKEND_API_KEY requis - clé de la client application du Kernel}"
       BACKEND_API_TENANT_ID: "${TENANT_ID:?TENANT_ID requis}"
-      # Chat IA du front : même compte et même modèle que le backend.
-      GROQ_API_KEY: "${GROQ_API_KEY:?GROQ_API_KEY requis}"
-      GROQ_MODEL: "${GROQ_MODEL:?GROQ_MODEL requis - modèle actif sur le compte Groq (llama-3.3-70b-versatile est désactivé)}"
+      # IA : désactivée dans l'image (NEXT_PUBLIC_AI_ENABLED, figée au build). Ces clés ne servent
+      # que si l'image a été construite avec --build-arg NEXT_PUBLIC_AI_ENABLED=true.
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      GROQ_MODEL: "${GROQ_MODEL:-}"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.search-front.rule=Host(`${SEARCH_DOMAIN:-search.yowyob.com}`)"

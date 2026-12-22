@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.github/workflows
+.env
+.env.*
+!.env.example
+deploy/.env
+npm-debug.log*
+*.tsbuildinfo

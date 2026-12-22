@@ -24,7 +24,7 @@ import { YowyobServicePanel } from '@/components/search/serp/yowyob-service-pane
 import { PeopleAlsoAsk } from '@/components/search/serp/people-also-ask';
 import { AiAnswerPanel } from '@/components/search/serp/ai-answer-panel';
 import { Pagination } from '@/components/search/pagination';
-import { SEARCH_CONFIG } from '@/lib/constants/app-config';
+import { SEARCH_CONFIG, AI_ENABLED } from '@/lib/constants/app-config';
 import { matchYowyobEntries } from '@/lib/constants/yowyob-service-entries';
 import { YowyobServiceResultsSection } from '@/components/search/serp/yowyob-service-results';
 
@@ -267,7 +267,10 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
     try {
       const [aiRes, classicRes] = await Promise.allSettled([
         // L'IA reçoit la query brute pour générer une réponse dans le langage de l'utilisateur
-        searchService.searchAi(query, geo.city ?? undefined),
+        // IA désactivable (AI_ENABLED) : sans elle, aucun appel au backend IA
+        AI_ENABLED
+          ? searchService.searchAi(query, geo.city ?? undefined)
+          : Promise.reject(new Error('IA désactivée')),
         // Le backend reçoit la requête enrichie + le filtre catégorie ES si une intention est détectée
         searchService.search({
           query:      effectiveQuery,
@@ -324,7 +327,7 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
         setAiResponse({ ...aiRes.value, sources: sourcesForAi });
       } else {
         // Même sans réponse backend, si on a des résultats classiques → activer l'IA
-        if (classicResults.length > 0) {
+        if (AI_ENABLED && classicResults.length > 0) {
           setAiResponse({
             aiAnswer: '',
             intent: 'GENERAL',
@@ -451,7 +454,7 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
         </div>
 
         {/* AI Panel — masquable via la croix ; rappelable via la puce */}
-        {!isLoading && aiResponse && (
+        {AI_ENABLED && !isLoading && aiResponse && (
           showAI ? (
             <AiAnswerPanel
               aiAnswer={aiResponse.aiAnswer}
@@ -508,7 +511,7 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
               <div className="flex flex-col gap-6">
                 <YowyobServiceResultsSection entries={yowyobServiceEntries} />
                 <SponsoredSection results={sponsoredAds} position="top" />
-                <PeopleAlsoAsk query={query} />
+                {AI_ENABLED && <PeopleAlsoAsk query={query} />}
                 <OrganicListWithSections list={organicList} onResultClick={handleResultClick} />
                 {organicListAll.length > perPage && (
                   <Pagination current_page={safePage} total_pages={totalPages} on_page_change={setCurrentPage} />

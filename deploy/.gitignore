@@ -1,2 +1,4 @@
 # Le vrai fichier de secrets ne doit jamais être commité
 .env
+# …mais le modèle, si (le .gitignore racine ignore .env*)
+!.env.core.example

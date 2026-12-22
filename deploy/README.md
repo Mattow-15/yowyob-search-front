@@ -11,18 +11,18 @@ Les deux projets partagent le réseau Docker `yowyob` : le front joint le backen
 
 - Le backend `yowyob-search` est démarré sur le réseau `yowyob`.
 - **Kernel** : tenant officiel et client application (`clientId` + `apiKey`).
-- **Groq** : clé de production et nom du modèle actif (le même que pour le backend).
-- **Serveur** : Traefik (`websecure`, `letsencrypt`), DNS du domaine, accès à l'image GHCR.
+- L'IA est désactivée dans l'image (`NEXT_PUBLIC_AI_ENABLED=false`) : aucune clé Groq n'est nécessaire.
+- **Serveur** : Traefik (`websecure`, `letsencrypt`), DNS du domaine, Docker et accès Internet (l'image est construite sur le serveur).
 
 ## Mise en route
 
 ```bash
-mkdir -p ~/yowyob-search-front && cd ~/yowyob-search-front
-# copier docker-compose.core.yml et .env.core.example
+git clone https://github.com/Mattow-15/yowyob-search-front.git ~/yowyob-search-front
+cd ~/yowyob-search-front/deploy
 cp .env.core.example .env && nano .env
 
 docker compose -f docker-compose.core.yml config >/dev/null && echo OK
-docker compose -f docker-compose.core.yml up -d
+docker compose -f docker-compose.core.yml up -d --build
 docker compose -f docker-compose.core.yml ps
 ```
 
@@ -35,5 +35,5 @@ docker compose -f docker-compose.core.yml logs search-front | tail
 
 ## Retour arrière
 
-Remettre le tag d'image précédent dans `.env` (`SEARCH_FRONTEND_IMAGE`), puis
-`docker compose -f docker-compose.core.yml up -d`.
+Revenir au commit précédent (`git checkout <commit>`), puis
+`docker compose -f docker-compose.core.yml up -d --build`.
