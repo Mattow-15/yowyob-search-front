@@ -17,7 +17,10 @@ class HttpClient {
   private defaultHeaders: HeadersInit;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL || '';
+    // Par défaut, tout passe par le proxy serveur /api/gateway, qui ajoute les clés d'API. Un appel
+    // direct à /api/search marche en local mais pas en ligne : Traefik l'envoie au back sans clés → 401.
+    this.baseUrl =
+      process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL || '/api/gateway';
     this.defaultHeaders = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',

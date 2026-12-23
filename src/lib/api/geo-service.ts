@@ -146,12 +146,13 @@ class GeoService {
      */
     async getDistance(loc1: GeoLocation, loc2: GeoLocation): Promise<number | null> {
         try {
-            const response = await httpClient.post<any>(API_ENDPOINTS.GEO_DISTANCE, {
-                lat1: loc1.lat,
-                lon1: loc1.lng,
-                lat2: loc2.lat,
-                lon2: loc2.lng
+            const params = new URLSearchParams({
+                lat1: String(loc1.lat),
+                lon1: String(loc1.lng),
+                lat2: String(loc2.lat),
+                lon2: String(loc2.lng),
             });
+            const response = await httpClient.get<any>(`${API_ENDPOINTS.GEO_DISTANCE}?${params.toString()}`);
             // Backend returns DistanceResponse with distanceKm and distanceMiles
             return response.distanceKm ? response.distanceKm * 1000 : null; // Return in meters
         } catch (error) {

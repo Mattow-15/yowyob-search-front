@@ -1,7 +1,7 @@
 # Build Next.js du front de recherche, pour la chaîne yowyob (GitLab).
 # Copie à la racine de .github/Dockerfile : la recopie mère -> miroir de la chaîne préserve le
 # .github/ du miroir, un Dockerfile rangé là n'y arriverait donc jamais. Garder les deux identiques.
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci --no-audit --no-fund
@@ -17,7 +17,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXTAUTH_SECRET=$NEXTAUTH_SECRET
 RUN npm run build
 
-FROM node:22-alpine AS run
+FROM node:24-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

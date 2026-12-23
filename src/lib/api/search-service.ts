@@ -143,6 +143,23 @@ class SearchService {
     }
   }
 
+  /** Lieux autour d'un point, sans mot-clé, du plus proche au plus loin (`radius` en km). */
+  async searchNearby(latitude: number, longitude: number, radius: number, size: number): Promise<SearchResult[]> {
+    try {
+      const params = new URLSearchParams({
+        latitude: String(latitude),
+        longitude: String(longitude),
+        radius: String(radius),
+        size: String(size),
+      });
+      const response = await httpClient.get<any>(`${API_ENDPOINTS.SEARCH}/near-me?${params.toString()}`);
+      return (response.results || []).filter(hasRealName).map(normalizeSearchResult);
+    } catch (error) {
+      console.error('Nearby search failed:', error);
+      return [];
+    }
+  }
+
   async searchAi(query: string, city?: string): Promise<AiSearchResponse & { success: boolean }> {
     try {
       const params = new URLSearchParams();

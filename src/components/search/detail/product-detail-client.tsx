@@ -213,7 +213,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                             {images.length > 0 ? (
                                 <img
                                     src={images[activeImageIndex]}
-                                    alt={product.title}
+                                    alt={product.title || product.name}
                                     className="w-full h-full object-cover"
                                     onError={e => { (e.target as HTMLImageElement).src = '/placeholder.png'; }}
                                 />
@@ -306,7 +306,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                             </div>
 
                             <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white mb-3">
-                                {product.title}
+                                {product.title || product.name}
                             </h1>
 
                             {/* Note */}
