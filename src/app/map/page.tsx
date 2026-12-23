@@ -22,6 +22,9 @@ const MapView = dynamic(() => import('@/components/map/map-view'), {
 });
 
 const YAOUNDE: [number, number] = [3.848, 11.5021];
+// Lieux affichés tant que rien n'est cherché : ceux du centre de Yaoundé.
+const INITIAL_RADIUS_KM = 10;
+const INITIAL_SIZE = 50;
 
 export default function MapPage() {
   const { data: session } = useSession();
@@ -33,12 +36,15 @@ export default function MapPage() {
   const [userLocation, setUserLocation] = useState<[number, number] | undefined>();
   const [locating, setLocating] = useState(false);
 
-  // Lance une recherche réelle (requête vide au montage = peuplement initial de la carte).
+  // Recherche par mots, ou lieux proches si la requête est vide (ouverture de la carte).
   const runSearch = useCallback(async (query: string) => {
     setIsSearching(true);
     try {
-      const res = await searchService.search({ query });
-      setResults(res.results || []);
+      setResults(
+        query
+          ? (await searchService.search({ query })).results
+          : await searchService.searchNearby(YAOUNDE[0], YAOUNDE[1], INITIAL_RADIUS_KM, INITIAL_SIZE)
+      );
     } catch {
       setResults([]);
     } finally {
