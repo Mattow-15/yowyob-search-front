@@ -1,7 +1,7 @@
 # Build Next.js (front accounting). Vit dans .github/ pour SURVIVRE au miroir upstream
 # (le miroir resynchronise tout SAUF .github/). Contexte de build = racine du dépôt.
 # NEXT_PUBLIC_API_URL est FIGÉ dans le bundle au build (variable build-time).
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci --no-audit --no-fund
@@ -17,7 +17,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXTAUTH_SECRET=$NEXTAUTH_SECRET
 RUN npm run build
 
-FROM node:22-alpine AS run
+FROM node:24-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

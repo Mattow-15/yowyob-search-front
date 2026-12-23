@@ -15,11 +15,11 @@ const nextConfig = {
   
   // Images
   images: {
-    domains: [
-      'localhost',
-      'api-services.yowyob.com',
-      'maps.googleapis.com',
-      'lh3.googleusercontent.com',
+    remotePatterns: [
+      { hostname: 'localhost' },
+      { hostname: 'api-services.yowyob.com' },
+      { hostname: 'maps.googleapis.com' },
+      { hostname: 'lh3.googleusercontent.com' },
     ],
     formats: ['image/avif', 'image/webp'],
   },
@@ -28,19 +28,6 @@ const nextConfig = {
   env: {
     API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
     WS_URL: process.env.NEXT_PUBLIC_WS_URL,
-  },
-
-  // Webpack config (pour DuckDB)
-  webpack: (config, { isServer }) => {
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        net: false,
-        tls: false,
-      };
-    }
-    return config;
   },
 };
 
