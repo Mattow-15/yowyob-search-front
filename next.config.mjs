@@ -11,7 +11,6 @@ const nextConfig = {
     return [
       { source: '/api/search/:path*', destination: '/api/gateway/api/search/:path*' },
       { source: '/api/users/:path*',  destination: '/api/gateway/api/users/:path*' },
-      { source: '/api/index/:path*',  destination: '/api/gateway/api/index/:path*' },
       { source: '/api/geo/:path*',    destination: '/api/gateway/api/geo/:path*' },
     ];
   },
