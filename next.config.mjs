@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Empêche next dev de créer un AGENTS.md dans le dépôt.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
 
   // Redirige les appels backend vers le gateway Next.js (qui ajoute les auth headers).
   // Permet au frontend local de taper sur le backend déployé sans exposer les clés API.
