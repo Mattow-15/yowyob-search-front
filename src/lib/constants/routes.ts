@@ -14,9 +14,7 @@ export const ROUTES = {
   PRODUCTS: '/products',
   PRODUCT_DETAIL: (id: string) => `/products/${id}`,
   
-  AUTH_LOGIN: '/auth/login',
-  AUTH_REGISTER: '/auth/register',
-  AUTH_FORGOT_PASSWORD: '/auth/forgot-password',
+  AUTH: '/auth',
   
   PROFILE: '/profile',
   PROFILE_HISTORY: '/profile/history',

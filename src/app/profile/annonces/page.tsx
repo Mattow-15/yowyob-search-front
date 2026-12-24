@@ -25,9 +25,7 @@ export default function AnnoncesPage() {
     const fetchListings = async () => {
       if (session?.user?.id) {
         try {
-          const accessToken = (session as any).user.accessToken;
-          const headers = { Authorization: `Bearer ${accessToken}` };
-          const data = await httpClient.get<any[]>(API_ENDPOINTS.LISTINGS_BY_SELLER(session.user.id), { headers });
+          const data = await httpClient.get<any[]>(API_ENDPOINTS.LISTINGS_BY_SELLER(session.user.id));
           setListings(data || []);
         } catch (error) {
           console.error("Error fetching listings", error);

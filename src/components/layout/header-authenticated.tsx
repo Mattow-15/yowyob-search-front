@@ -8,7 +8,7 @@
 import React, { useState } from 'react';
 import { useStore } from '@/store';
 import Link from 'next/link';
-import { signOut } from 'next-auth/react';
+import { LogoutButton } from '@/components/auth/logout-button';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from './theme-toggle';
 import { YowyobProductsMenu } from './yowyob-products-menu';
@@ -26,7 +26,7 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
   return (
     <header className="sticky top-0 z-50 bg-white dark:bg-gray-900 border-b border-gray-200/50 dark:border-gray-800">
       <div className="max-w-7xl mx-auto px-3 sm:px-6">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between h-14">
           <div className="flex items-center gap-4 min-w-0">
             <button
               onClick={() => useStore.getState().toggleSidebar()}
@@ -40,8 +40,8 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
 
             {/* Home Icon */}
             <Link
-              href="/home"
-              className="p-2 text-gray-600 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              href="/"
+              className="hidden lg:inline-flex p-2 text-gray-600 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
               title="Accueil"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -73,16 +73,22 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
               </div>
             </Link>
           </div>
-          {/* Desktop Navigation (Empty now) */}
+          {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center gap-8">
+            <Link href="/about" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-semibold transition-colors">
+              À propos
+            </Link>
+            <Link href="/contact" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-semibold transition-colors">
+              Contact
+            </Link>
           </nav>
 
           {/* Actions — seulement à partir de lg : en dessous, pas assez de place pour
-              logo + salutation + waffle + toggle + 2 boutons sans déborder. */}
+              logo + nav + waffle + toggle + 2 boutons sans déborder. */}
           <div className="hidden lg:flex items-center gap-2">
             {userName && (
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300 mr-1">
-                Bonjour, <span className="text-blue-600 dark:text-blue-400 font-bold">{userName}</span>
+              <span className="mr-1 max-w-[9rem] truncate xl:max-w-[14rem] text-sm font-medium text-gray-700 dark:text-gray-300" title={userName}>
+                Bienvenue, <span className="font-bold text-blue-600 dark:text-blue-400">{userName}</span>
               </span>
             )}
             <YowyobProductsMenu />
@@ -95,16 +101,15 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
                 Profil
               </Button>
             </Link>
-            <Button
+            <LogoutButton
               variant="secondary"
               size="sm"
-              onClick={() => signOut({ callbackUrl: '/' })}
             >
               <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
               Déconnexion
-            </Button>
+            </LogoutButton>
           </div>
 
           {/* Mobile / tablette : toggle dark/light toujours accessible, reste dans le menu déroulant */}
@@ -130,6 +135,11 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
         {mobileMenuOpen && (
           <div className="lg:hidden py-4 border-t border-gray-200 dark:border-gray-800">
             <nav className="flex flex-col gap-4">
+              {userName && (
+                <p className="truncate font-medium text-gray-700 dark:text-gray-300">
+                  Bienvenue, <span className="font-bold text-blue-600 dark:text-blue-400">{userName}</span>
+                </p>
+              )}
               <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Yowyob Products</p>
               <div className="grid grid-cols-3 gap-2">
                 {YOWYOB_SERVICES.map((service) =>
@@ -157,7 +167,7 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
                   )
                 )}
               </div>
-              <Link href="/home" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-semibold">
+              <Link href="/" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-semibold">
                 Accueil
               </Link>
               <Link href="/profile">
@@ -168,16 +178,15 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
                   Profil
                 </Button>
               </Link>
-              <Button
+              <LogoutButton
                 variant="primary"
                 fullWidth
-                onClick={() => signOut({ callbackUrl: '/' })}
               >
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                 </svg>
                 Déconnexion
-              </Button>
+              </LogoutButton>
             </nav>
           </div>
         )}

@@ -3,50 +3,19 @@
  */
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
 import { useStore, useSearchStore } from '@/store';
-import { searchService } from '@/lib/api/search-service';
+import { useSearchHistory } from '@/lib/hooks/use-search-history';
 
 export const Sidebar = () => {
     const { sidebarOpen, toggleSidebar } = useStore();
-    const { userHistory, removeFromHistory, clearHistory, setSearchQuery } = useSearchStore();
-    const { data: session, status } = useSession();
-    const userId = session?.user?.id || 'anonymous';
-    const localHistory = userHistory[userId] || [];
+    const { setSearchQuery } = useSearchStore();
+    const { status, history, remove, clear } = useSearchHistory();
     const router = useRouter();
 
-    const [backendHistory, setBackendHistory] = useState<any[]>([]);
-    const [hydrated, setHydrated] = useState(false);
-
-    useEffect(() => {
-        setHydrated(true);
-    }, []);
-
-    const fetchBackendHistory = async () => {
-        try {
-            const history = await searchService.getHistory();
-            setBackendHistory(history);
-        } catch (error) {
-            console.error('Failed to fetch backend history:', error);
-        }
-    };
-
-    useEffect(() => {
-        if (sidebarOpen && status === 'authenticated') {
-            fetchBackendHistory();
-        }
-    }, [sidebarOpen, status]);
-
     if (!sidebarOpen) return null;
-
-    // Decide which history to show
-    // Fallback to local history if backend is empty (optimistic UI or offline support)
-    const historyToShow = status === 'authenticated'
-        ? (backendHistory.length > 0 ? backendHistory : localHistory.map(q => ({ query: q })))
-        : [];
 
     const handleHistoryClick = (query: string) => {
         setSearchQuery(query);
@@ -85,11 +54,11 @@ export const Sidebar = () => {
                     {status !== 'authenticated' ? (
                         <div className="text-center py-10 text-gray-500">
                             <p className="mb-4">Connectez-vous pour voir votre historique.</p>
-                            <Link href="/auth" className="text-blue-600 hover:underline font-medium">
+                            <a href="/api/auth/sso/start" className="text-blue-600 hover:underline font-medium">
                                 Se connecter
-                            </Link>
+                            </a>
                         </div>
-                    ) : historyToShow.length === 0 ? (
+                    ) : history.length === 0 ? (
                         <div className="text-center py-10 text-gray-500">
                             <svg className="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -100,42 +69,39 @@ export const Sidebar = () => {
                         <div className="space-y-2">
                             <div className="flex justify-between items-center mb-4">
                                 <span className="text-sm text-gray-500 font-medium">Recherches récentes</span>
-                                {status !== 'authenticated' && (
-                                    <button
-                                        onClick={() => clearHistory(userId)}
-                                        className="text-xs text-red-500 hover:text-red-600 font-medium"
-                                    >
-                                        Tout effacer
-                                    </button>
-                                )}
+                                <button
+                                    onClick={clear}
+                                    className="text-xs text-red-500 hover:text-red-600 font-medium"
+                                >
+                                    Tout effacer
+                                </button>
                             </div>
 
-                            {historyToShow.map((item: any, index: number) => (
-                                <div key={index} className="group flex items-center justify-between p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer">
+                            {history.map((query) => (
+                                <div key={query} className="group flex items-center justify-between p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer">
                                     <div
                                         className="flex items-center gap-3 flex-1"
-                                        onClick={() => handleHistoryClick(item.query)}
+                                        onClick={() => handleHistoryClick(query)}
                                     >
                                         <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
                                         <span className="text-gray-700 dark:text-gray-300 font-medium line-clamp-1">
-                                            {item.query}
+                                            {query}
                                         </span>
                                     </div>
-                                    {status !== 'authenticated' && (
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                removeFromHistory(item.query, userId);
-                                            }}
-                                            className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-all"
-                                        >
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
-                                        </button>
-                                    )}
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            remove(query);
+                                        }}
+                                        aria-label={`Effacer « ${query} » de l'historique`}
+                                    className="p-1 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 text-gray-400 hover:text-red-500 transition-all"
+                                    >
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
                                 </div>
                             ))}
                         </div>
