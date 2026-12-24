@@ -86,9 +86,14 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
           {/* Actions — seulement à partir de lg : en dessous, pas assez de place pour
               logo + nav + waffle + toggle + 2 boutons sans déborder. */}
           <div className="hidden lg:flex items-center gap-2">
+            {userName && (
+              <span className="mr-1 max-w-[9rem] truncate xl:max-w-[14rem] text-sm font-medium text-gray-700 dark:text-gray-300" title={userName}>
+                Bienvenue, <span className="font-bold text-blue-600 dark:text-blue-400">{userName}</span>
+              </span>
+            )}
             <YowyobProductsMenu />
             <ThemeToggle />
-            <Link href="/profile" title={userName}>
+            <Link href="/profile">
               <Button variant="outline" size="sm">
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -130,6 +135,11 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
         {mobileMenuOpen && (
           <div className="lg:hidden py-4 border-t border-gray-200 dark:border-gray-800">
             <nav className="flex flex-col gap-4">
+              {userName && (
+                <p className="truncate font-medium text-gray-700 dark:text-gray-300">
+                  Bienvenue, <span className="font-bold text-blue-600 dark:text-blue-400">{userName}</span>
+                </p>
+              )}
               <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Yowyob Products</p>
               <div className="grid grid-cols-3 gap-2">
                 {YOWYOB_SERVICES.map((service) =>
