@@ -2,14 +2,13 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useSession } from 'next-auth/react';
 import { SearchBar } from '@/components/search/search-bar';
 import { CardSkeleton } from '@/components/ui/skeleton';
 
 import { SearchTabs, SearchTab } from '@/components/search/search-tabs';
 import { SearchResult } from '@/types/search';
 import { searchService } from '@/lib/api/search-service';
-import { useSearchStore } from '@/store';
+import { useSearchHistory } from '@/lib/hooks/use-search-history';
 import { useSmartGeolocation } from '@/lib/hooks/ui/use-geolocation';
 import { resolveIntent, ResolvedIntent } from '@/lib/utils/intent-resolver';
 import { haversineKm, getResultCoords } from '@/lib/utils/geo-distance';
@@ -188,7 +187,6 @@ interface SearchResultsClientProps {
 // client habituel prend le relais avec géoloc/rayon/filtres, exactement comme
 // avant : aucun changement de comportement pour un visiteur réel.
 export function SearchResultsClient({ initialQuery, initialResults }: SearchResultsClientProps) {
-  const { data: session } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -206,7 +204,7 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
   const [radius, setRadius]             = useState<number>(SEARCH_CONFIG.DEFAULT_DISTANCE);
   const [isFallback, setIsFallback]     = useState(false);
 
-  const { addToHistory } = useSearchStore();
+  const { add: addToHistory } = useSearchHistory();
   const geo = useSmartGeolocation();
 
   // GeolocationProvider est monté dans le layout racine, au-dessus du <Suspense>
@@ -315,10 +313,6 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
         setSelectedBusiness(null);
       }
 
-      if (query.trim()) {
-        addToHistory(query);
-        if (session?.user) searchService.addToHistory(query);
-      }
     } catch (error) {
       console.error('Error fetching results:', error);
       setResults([]);
@@ -339,6 +333,11 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, activeTab, geo.latitude, geo.longitude, geoTimedOut, radius]);
+
+  // À part de la recherche : la session peut finir de se charger après les résultats.
+  useEffect(() => {
+    if (fetchedQuery) addToHistory(fetchedQuery);
+  }, [fetchedQuery, addToHistory]);
 
   const handleSearch = (newQuery: string) => {
     setQuery(newQuery);

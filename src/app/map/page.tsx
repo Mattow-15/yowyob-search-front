@@ -9,7 +9,7 @@ import { HeaderAuthenticated } from '@/components/layout/header-authenticated';
 import { searchService } from '@/lib/api/search-service';
 import { geoService } from '@/lib/api/geo-service';
 import { SearchResult } from '@/types/search';
-import { useSearchStore } from '@/store';
+import { useSearchHistory } from '@/lib/hooks/use-search-history';
 
 // Leaflet n'est rendu QUE côté client (accès à window) → import dynamique sans SSR.
 const MapView = dynamic(() => import('@/components/map/map-view'), {
@@ -28,7 +28,7 @@ const INITIAL_SIZE = 50;
 
 export default function MapPage() {
   const { data: session } = useSession();
-  const { addToHistory } = useSearchStore();
+  const { add: addToHistory } = useSearchHistory();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);

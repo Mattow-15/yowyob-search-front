@@ -17,9 +17,9 @@ export interface SearchState {
   setSearchQuery: (query: string) => void;
   setFilters: (filters: Partial<SearchFilters>) => void;
   resetFilters: () => void;
-  addToHistory: (query: string, userId?: string) => void;
-  removeFromHistory: (query: string, userId?: string) => void;
-  clearHistory: (userId?: string) => void;
+  addToHistory: (query: string, userId: string) => void;
+  removeFromHistory: (query: string, userId: string) => void;
+  clearHistory: (userId: string) => void;
 }
 
 export const createSearchSlice: StateCreator<SearchState> = (set) => ({
@@ -61,7 +61,7 @@ export const createSearchSlice: StateCreator<SearchState> = (set) => ({
       },
     })),
 
-  addToHistory: (query: string, userId: string = 'anonymous') =>
+  addToHistory: (query: string, userId: string) =>
     set((state) => {
       const trimmedQuery = query.trim();
       if (!trimmedQuery) return state;
@@ -76,7 +76,7 @@ export const createSearchSlice: StateCreator<SearchState> = (set) => ({
       };
     }),
 
-  removeFromHistory: (query: string, userId: string = 'anonymous') =>
+  removeFromHistory: (query: string, userId: string) =>
     set((state) => {
       const historyList = state.userHistory[userId] || [];
       return {
@@ -88,7 +88,7 @@ export const createSearchSlice: StateCreator<SearchState> = (set) => ({
       };
     }),
 
-  clearHistory: (userId: string = 'anonymous') =>
+  clearHistory: (userId: string) =>
     set((state) => ({
       ...state,
       userHistory: {

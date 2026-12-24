@@ -212,31 +212,6 @@ class SearchService {
       return null;
     }
   }
-
-  async getHistory(): Promise<any[]> {
-    try {
-      const response = await httpClient.get<any[]>(API_ENDPOINTS.USER_HISTORY);
-      return response || [];
-    } catch (error: any) {
-      if (error?.code === 'HTTP_401' || error?.code === 'HTTP_403' || error?.status === 401 || error?.status === 403) return [];
-      console.warn('Failed to fetch search history:', error);
-      return [];
-    }
-  }
-
-  async addToHistory(query: string): Promise<void> {
-    if (!query) return;
-    try {
-      await httpClient.post(API_ENDPOINTS.USER_HISTORY, { query });
-    } catch (error: any) {
-      // Silently ignore auth errors (401/403) to avoid console spam when session expired
-      // Silently ignore auth errors (401/403) to avoid console spam when session expired
-      if (error?.code === 'HTTP_401' || error?.code === 'HTTP_403' || error?.status === 401 || error?.status === 403) {
-        return;
-      }
-      console.warn('Failed to add to history:', error);
-    }
-  }
 }
 
 export const searchService = new SearchService();

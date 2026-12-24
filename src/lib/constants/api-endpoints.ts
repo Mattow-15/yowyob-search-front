@@ -23,7 +23,6 @@ export const API_ENDPOINTS = {
 
   // User
   USER_PROFILE: `/api/users/me`,
-  USER_HISTORY: `/api/users/history`,
   USER_FAVORITES: `/api/users/favorites`,
 
   // Listings by Seller

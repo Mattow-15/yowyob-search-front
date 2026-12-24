@@ -8,10 +8,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { useSearchStore } from '@/store';
-import { useSession } from 'next-auth/react';
+import { useSearchHistory } from '@/lib/hooks/use-search-history';
 import { API_ENDPOINTS } from '@/lib/constants/api-endpoints';
-import { searchService } from '@/lib/api/search-service';
 
 interface SearchBarProps {
   defaultValue?: string;
@@ -42,10 +40,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const [historySuggestions, setHistorySuggestions] = useState<string[]>([]);
   const [showDropdown, setShowDropdown] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { addToHistory, userHistory } = useSearchStore();
-  const { data: session, status } = useSession();
-  const userId = session?.user?.id || 'anonymous';
-  const history = userHistory[userId] || [];
+  const { history } = useSearchHistory();
 
   // Debounced search with history
   useEffect(() => {
@@ -58,12 +53,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
     setIsLoading(true);
     const timer = setTimeout(() => {
-      // Filter history based on query - ONLY if authenticated
-      const filteredHistory = status === 'authenticated'
-        ? history
-          .filter(h => h.toLowerCase().includes(query.toLowerCase()))
-          .slice(0, 5)
-        : [];
+      const filteredHistory = history.filter((h) => h.toLowerCase().includes(query.toLowerCase())).slice(0, 5);
 
       setHistorySuggestions(filteredHistory);
 
@@ -93,16 +83,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [query, showSuggestions, history, status, isFocused]);
+  }, [query, showSuggestions, history, isFocused]);
 
   const handleSuggestionClick = (suggestion: string) => {
     setQuery(suggestion);
-    if (status === 'authenticated') {
-      addToHistory(suggestion, userId);
-      searchService.addToHistory(suggestion);
-    } else {
-      addToHistory(suggestion, userId);
-    }
     onSearch(suggestion);
     setShowDropdown(false);
   };
@@ -111,11 +95,6 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     e.preventDefault();
     if (query.trim()) {
       const cleanQuery = query.trim();
-      addToHistory(cleanQuery, userId);
-      if (status === 'authenticated') {
-        // Persist to backend for authenticated users "Google-style"
-        searchService.addToHistory(cleanQuery);
-      }
       onSearch(cleanQuery);
       setShowDropdown(false);
       inputRef.current?.blur();
