@@ -4,7 +4,7 @@
 
 import { httpClient } from './http-client';
 import { API_ENDPOINTS } from '../constants/api-endpoints';
-import { SearchResult, AiSearchResponse } from '@/types/search';
+import { SearchResult } from '@/types/search';
 import { firstImageUrl, firstWebsite } from '../utils/website';
 
 interface SearchFilters {
@@ -173,39 +173,6 @@ class SearchService {
     } catch (error) {
       console.error('Nearby search failed:', error);
       return [];
-    }
-  }
-
-  async searchAi(query: string, city?: string): Promise<AiSearchResponse & { success: boolean }> {
-    try {
-      const params = new URLSearchParams();
-      if (query) params.append('q', query);
-      if (city) params.append('city', city);
-
-      const response = await httpClient.get<any>(`${API_ENDPOINTS.SEARCH}/ai?${params.toString()}`);
-
-      const sources = (response.sources || []).filter(hasRealName).map(normalizeSearchResult);
-
-      return {
-        aiAnswer: response.aiAnswer || '',
-        intent: response.intent || 'GENERAL',
-        rewrittenQuery: response.rewrittenQuery || query,
-        sources,
-        processingTimeMs: response.processingTimeMs || 0,
-        aiMode: response.aiMode || false,
-        success: true
-      };
-    } catch (error) {
-      console.error('AI search failed:', error);
-      return {
-        aiAnswer: '',
-        intent: 'GENERAL',
-        rewrittenQuery: query,
-        sources: [],
-        processingTimeMs: 0,
-        aiMode: false,
-        success: false
-      };
     }
   }
 

@@ -7,7 +7,7 @@ import { SearchBar } from '@/components/search/search-bar';
 import { CardSkeleton } from '@/components/ui/skeleton';
 
 import { SearchTabs, SearchTab } from '@/components/search/search-tabs';
-import { SearchResult, AiSearchResponse } from '@/types/search';
+import { SearchResult } from '@/types/search';
 import { searchService } from '@/lib/api/search-service';
 import { useSearchStore } from '@/store';
 import { useSmartGeolocation } from '@/lib/hooks/ui/use-geolocation';
@@ -198,8 +198,10 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
   const [isLoading, setIsLoading]       = useState(false);
   const [hasSearched, setHasSearched]   = useState(initialResults.length > 0 || !!initialQuery.trim());
   const [showAI, setShowAI]             = useState(true);
+  // Recherche dont les résultats définitifs sont arrivés. Avant (résultats du rendu serveur), l'aperçu
+  // IA serait lancé deux fois.
+  const [fetchedQuery, setFetchedQuery] = useState<string | null>(null);
   const [selectedBusiness, setSelectedBusiness] = useState<SearchResult | null>(initialResults[0] ?? null);
-  const [aiResponse, setAiResponse]     = useState<AiSearchResponse | null>(null);
   const [currentPage, setCurrentPage]   = useState(1);
   const [radius, setRadius]             = useState<number>(SEARCH_CONFIG.DEFAULT_DISTANCE);
   const [isFallback, setIsFallback]     = useState(false);
@@ -265,30 +267,23 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
     const hasCoords = geo.latitude != null && geo.longitude != null;
 
     try {
-      const [aiRes, classicRes] = await Promise.allSettled([
-        // L'IA reçoit la query brute pour générer une réponse dans le langage de l'utilisateur
-        // IA désactivable (AI_ENABLED) : sans elle, aucun appel au backend IA
-        AI_ENABLED
-          ? searchService.searchAi(query, geo.city ?? undefined)
-          : Promise.reject(new Error('IA désactivée')),
-        // Le backend reçoit la requête enrichie + le filtre catégorie ES si une intention est détectée
-        searchService.search({
-          query:      effectiveQuery,
-          type:       typeFilter,
-          page:       1,
-          latitude:   geo.latitude  ?? undefined,
-          longitude:  geo.longitude ?? undefined,
-          radius:     hasCoords ? radius : undefined,
-          esCategory: resolvedIntent?.esCategory,
-        }),
-      ]);
+      // Le backend reçoit la requête enrichie + le filtre catégorie ES si une intention est détectée
+      const classicRes = await searchService.search({
+        query:      effectiveQuery,
+        type:       typeFilter,
+        page:       1,
+        latitude:   geo.latitude  ?? undefined,
+        longitude:  geo.longitude ?? undefined,
+        radius:     hasCoords ? radius : undefined,
+        esCategory: resolvedIntent?.esCategory,
+      });
 
       // Résultats classiques (géo-filtrés avec coordonnées) — source de vérité
       let classicResults: SearchResult[] = [];
       let usedFallback = false;
-      if (classicRes.status === 'fulfilled' && classicRes.value.success) {
+      if (classicRes.success) {
         classicResults = prioritizeResults(
-          classicRes.value.results,
+          classicRes.results,
           geo.latitude ?? undefined,
           geo.longitude ?? undefined,
         );
@@ -320,28 +315,6 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
         setSelectedBusiness(null);
       }
 
-      // L'IA synthétise les MÊMES résultats géo-corrects (pas sa propre recherche)
-      if (aiRes.status === 'fulfilled' && aiRes.value.success) {
-        // Remplacer les sources backend (sans géo) par les résultats classiques (avec géo)
-        const sourcesForAi = classicResults.length > 0 ? classicResults : aiRes.value.sources;
-        setAiResponse({ ...aiRes.value, sources: sourcesForAi });
-      } else {
-        // Même sans réponse backend, si on a des résultats classiques → activer l'IA
-        if (AI_ENABLED && classicResults.length > 0) {
-          setAiResponse({
-            aiAnswer: '',
-            intent: 'GENERAL',
-            rewrittenQuery: query,
-            sources: classicResults,
-            processingTimeMs: 0,
-            aiMode: true,
-            success: true,
-          });
-        } else {
-          setAiResponse(null);
-        }
-      }
-
       if (query.trim()) {
         addToHistory(query);
         if (session?.user) searchService.addToHistory(query);
@@ -350,10 +323,10 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
       console.error('Error fetching results:', error);
       setResults([]);
       setSelectedBusiness(null);
-      setAiResponse(null);
     } finally {
       setIsLoading(false);
       setHasSearched(true);
+      setFetchedQuery(query);
     }
   };
 
@@ -453,15 +426,12 @@ export function SearchResultsClient({ initialQuery, initialResults }: SearchResu
           )}
         </div>
 
-        {/* AI Panel — masquable via la croix ; rappelable via la puce */}
-        {AI_ENABLED && !isLoading && aiResponse && (
+        {/* Aperçu IA : lancé à chaque recherche, masquable via la croix et rappelable via la puce */}
+        {AI_ENABLED && !isLoading && fetchedQuery === query && query.trim() !== '' && results.length > 0 && (
           showAI ? (
             <AiAnswerPanel
-              aiAnswer={aiResponse.aiAnswer}
-              intent={aiResponse.intent}
-              rewrittenQuery={aiResponse.rewrittenQuery}
-              sources={aiResponse.sources}
-              processingTimeMs={aiResponse.processingTimeMs}
+              query={query}
+              sources={results}
               userCity={geo.city ?? undefined}
               onSourceClick={handleResultClick}
               onClose={() => setShowAI(false)}
