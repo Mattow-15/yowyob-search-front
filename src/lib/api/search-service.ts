@@ -5,6 +5,7 @@
 import { httpClient } from './http-client';
 import { API_ENDPOINTS } from '../constants/api-endpoints';
 import { SearchResult, AiSearchResponse } from '@/types/search';
+import { firstWebsite } from '../utils/website';
 
 interface SearchFilters {
   query: string;
@@ -67,6 +68,8 @@ export function normalizeSearchResult(item: any): SearchResult {
   const location = parseLocation(item);
   // SearchDoc stores original payload in item.source (object) — extract top-level fields from it
   const src = item.source && typeof item.source === 'object' ? item.source : {};
+  // Le Kernel nomme ce champ `websiteUrl`, les autres sources `website`.
+  const website = firstWebsite(item.website, item.websiteUrl, src.website, src.websiteUrl);
   const shop = item.shop
     ? {
         ...item.shop,
@@ -92,14 +95,14 @@ export function normalizeSearchResult(item: any): SearchResult {
     ...(shop ? { shop } : {}),
     ...(location ? { location } : {}),
     phone: item.phone || src.phone || undefined,
-    website: item.website || src.website || undefined,
+    website,
     logoUrl: item.logoUrl || src.logoUrl || undefined,
     city: item.city || src.city || '',
     quartier: item.quartier || src.quartier || '',
     category: item.category || src.category || undefined,
     description: item.description || src.description || undefined,
     tags: item.tags || [item.category || src.category].filter(Boolean) || [],
-    detailsUrl: item.website || src.website || item.logoUrl || src.logoUrl || `/search/${item.id}`,
+    detailsUrl: website || `/search/${item.id}`,
   };
 }
 

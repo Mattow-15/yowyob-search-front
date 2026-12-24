@@ -24,7 +24,7 @@ const CORPORATE_DOMAINS = new Set([
 
 function isCorporateDomain(url: string): boolean {
   try {
-    const host = new URL(url.startsWith('http') ? url : 'https://' + url).hostname
+    const host = new URL(url).hostname
       .replace(/^www\./, '');
     return CORPORATE_DOMAINS.has(host);
   } catch {
@@ -32,22 +32,22 @@ function isCorporateDomain(url: string): boolean {
   }
 }
 
-function normalizeUrl(url: string): string {
-  const u = url.trim();
-  if (u.startsWith('http://') || u.startsWith('https://')) return u;
-  return 'https://' + u;
+/**
+ * Site propre au résultat (déjà normalisé par `normalizeSearchResult`), ou null. Un lieu relevé sur une
+ * carte peut porter le site de sa maison-mère (un kiosque MTN → mtn.cm) : on l'ignore. Une organisation
+ * inscrite chez Yowyob a déclaré le sien : on le garde toujours.
+ */
+function getOwnWebsite(item: SearchResult): string | null {
+  if (!item.website) return null;
+  const isRegistered = item.collection === 'organization' || item.collection === 'agency';
+  return isRegistered || !isCorporateDomain(item.website) ? item.website : null;
 }
 
+/** Destination au clic : le site du résultat s'il en a un, sinon une recherche Google Maps. */
 export function getExternalUrl(item: SearchResult): string | null {
-  // Website scrappé : uniquement si ce n'est pas un domaine corporate
-  // (un kiosque MTN ne doit pas pointer vers mtn.cm)
-  if (item.website && !item.website.includes('@') && !isCorporateDomain(item.website)) {
-    return normalizeUrl(item.website);
-  }
+  const website = getOwnWebsite(item);
+  if (website) return website;
   if (item.googleMapsUrl) return item.googleMapsUrl;
-
-  // Pour les organisations Kernel sans website : utiliser le logoUrl comme lien temporaire
-  if (item.collection === 'organization' && item.logoUrl) return item.logoUrl;
 
   const lat = item.latitude ?? (item.location as any)?.lat;
   const lng = item.longitude ?? (item.location as any)?.lng;
@@ -67,13 +67,8 @@ export function getExternalUrl(item: SearchResult): string | null {
 }
 
 export function getExternalTarget(item: SearchResult): { url: string | null; isOfficial: boolean } {
-  const hasWebsite = !!(item.website && !item.website.includes('@') && !isCorporateDomain(item.website));
-  if (hasWebsite) {
-    return { url: normalizeUrl(item.website!), isOfficial: true };
-  }
-  if (item.collection === 'organization' && item.logoUrl) {
-    return { url: item.logoUrl, isOfficial: true };
-  }
+  const website = getOwnWebsite(item);
+  if (website) return { url: website, isOfficial: true };
   return { url: getExternalUrl(item), isOfficial: false };
 }
 
