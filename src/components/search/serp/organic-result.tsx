@@ -3,6 +3,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ExternalLink, BadgeCheck } from 'lucide-react';
 import { SearchResult } from '@/types/search';
+import { FallbackImage } from '@/components/ui/fallback-image';
 import { StarRating } from './star-rating';
 import { getExternalUrl } from './get-external-url';
 import { getDirectionsUrl, openDirections } from './get-directions-url';
@@ -13,7 +14,7 @@ interface OrganicResultProps {
 }
 
 export function OrganicResult({ item, onClick }: OrganicResultProps) {
-  const displayImage = item.imageUrl || (item.images && item.images.length > 0 ? item.images[0] : null);
+  const displayImage = item.imageUrl || item.images?.[0] || item.logoUrl;
   // Statut affiché seulement si réellement connu (openNow booléen). Pas d'horaires fixes → pas de Ouvert/Fermé.
   const isOpen = item.openNow;
 
@@ -37,19 +38,16 @@ export function OrganicResult({ item, onClick }: OrganicResultProps) {
     <div className="group py-5 w-full min-w-0 border-b border-[#ebebeb] dark:border-gray-800 last:border-0 transition-all duration-150 hover:bg-[#f8f9fa]/60 dark:hover:bg-gray-800/30 -mx-2 px-2 rounded-lg">
       {/* Breadcrumb / URL line */}
       <div className="flex items-center gap-1.5 mb-0.5">
-        {displayImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={displayImage}
-            alt=""
-            className="w-[18px] h-[18px] rounded-full object-cover border border-[#dadce0]"
-            onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-          />
-        ) : (
-          <span className="w-[18px] h-[18px] rounded-full bg-[#f1f3f4] dark:bg-gray-700 flex items-center justify-center text-[10px]">
-            🏪
-          </span>
-        )}
+        <FallbackImage
+          src={displayImage}
+          alt=""
+          className="w-[18px] h-[18px] rounded-full object-cover border border-[#dadce0]"
+          fallback={
+            <span className="w-[18px] h-[18px] rounded-full bg-[#f1f3f4] dark:bg-gray-700 flex items-center justify-center text-[10px]">
+              🏪
+            </span>
+          }
+        />
         <div className="flex flex-col leading-none min-w-0 flex-1">
           <span className="text-[12px] text-[#202124] dark:text-gray-200 truncate">
             {item.title || item.name}

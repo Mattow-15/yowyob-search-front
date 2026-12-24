@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { geoService } from '@/lib/api/geo-service';
+import { FallbackImage } from '@/components/ui/fallback-image';
 import { SearchResult } from '@/types/search';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
@@ -210,22 +211,20 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                     {/* ── Colonne gauche : Images ───────────────────────── */}
                     <div className="space-y-4">
                         <div className="rounded-3xl overflow-hidden shadow-xl bg-gray-100 dark:bg-gray-800 aspect-square relative">
-                            {images.length > 0 ? (
-                                <img
-                                    src={images[activeImageIndex]}
-                                    alt={product.title || product.name}
-                                    className="w-full h-full object-cover"
-                                    onError={e => { (e.target as HTMLImageElement).src = '/placeholder.png'; }}
-                                />
-                            ) : (
-                                <div className="flex items-center justify-center h-full text-8xl">
-                                    {product.category === 'restaurant' ? '🍽️'
-                                        : product.category === 'pharmacy' ? '💊'
-                                        : product.category === 'bank' ? '🏦'
-                                        : product.category === 'hospital' ? '🏥'
-                                        : '🏪'}
-                                </div>
-                            )}
+                            <FallbackImage
+                                src={images[activeImageIndex] ?? product.logoUrl}
+                                alt={product.title || product.name || ''}
+                                className={images.length > 0 ? 'w-full h-full object-cover' : 'w-full h-full object-contain p-12'}
+                                fallback={
+                                    <div className="flex items-center justify-center h-full text-8xl">
+                                        {product.category === 'restaurant' ? '🍽️'
+                                            : product.category === 'pharmacy' ? '💊'
+                                            : product.category === 'bank' ? '🏦'
+                                            : product.category === 'hospital' ? '🏥'
+                                            : '🏪'}
+                                    </div>
+                                }
+                            />
 
                             {/* Badge source */}
                             {product.source === 'google_places' && (

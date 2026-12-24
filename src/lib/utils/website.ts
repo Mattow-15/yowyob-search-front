@@ -28,3 +28,8 @@ export function firstWebsite(...values: unknown[]): string | undefined {
   }
   return undefined;
 }
+
+/** Première adresse d'image complète (http ou https) parmi plusieurs champs possibles. */
+export function firstImageUrl(...values: unknown[]): string | undefined {
+  return firstWebsite(...values.filter((value) => typeof value === 'string' && /^\s*https?:\/\//i.test(value)));
+}

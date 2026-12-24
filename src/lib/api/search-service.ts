@@ -5,7 +5,7 @@
 import { httpClient } from './http-client';
 import { API_ENDPOINTS } from '../constants/api-endpoints';
 import { SearchResult, AiSearchResponse } from '@/types/search';
-import { firstWebsite } from '../utils/website';
+import { firstImageUrl, firstWebsite } from '../utils/website';
 
 interface SearchFilters {
   query: string;
@@ -52,13 +52,25 @@ function parseLocation(item: any): { lat: number; lng: number } | undefined {
   return undefined;
 }
 
+/**
+ * Nom d'un document, selon les champs des différentes sources (`displayName` pour les organisations du
+ * Kernel). Même ordre que le titre calculé par le backend, que la fiche détaillée ne reçoit pas.
+ */
+function getName(item: any): string | undefined {
+  const src = item.source && typeof item.source === 'object' ? item.source : {};
+  for (const doc of [item, src]) {
+    const name = doc.name || doc.title || doc.displayName || doc.longName || doc.shortName;
+    if (name) return name;
+  }
+  return undefined;
+}
+
 /** Rejette les documents sans titre exploitable (données de test/incomplètes dans l'index)
  *  plutôt que de les afficher avec un intitulé factice "Sans nom".
  *  Exportée pour le même besoin que normalizeSearchResult : réutilisée telle quelle
  *  par le fetch serveur (SSR) de la page de résultats. */
 export function hasRealName(item: any): boolean {
-  const src = item.source && typeof item.source === 'object' ? item.source : {};
-  return Boolean(item.name || item.title || src.name);
+  return Boolean(getName(item));
 }
 
 /** Normalise un hit API sans injecter de PII fictive (règle d'or checklist §4).
@@ -84,7 +96,7 @@ export function normalizeSearchResult(item: any): SearchResult {
     // interne, ex. "KERNEL_ORG" / "YOWYOB_PRODUCT") — on remonte ce discriminant en
     // chaîne au niveau racine pour que les checks `result.source === 'YOWYOB_PRODUCT'` marchent.
     source: (typeof item.source === 'string' ? item.source : src.source) || undefined,
-    name: item.name || item.title || src.name || 'Sans nom',
+    name: getName(item) || 'Sans nom',
     type:
       (item.type?.toLowerCase() === 'listing'
         ? 'product'
@@ -96,7 +108,8 @@ export function normalizeSearchResult(item: any): SearchResult {
     ...(location ? { location } : {}),
     phone: item.phone || src.phone || undefined,
     website,
-    logoUrl: item.logoUrl || src.logoUrl || undefined,
+    // `logoUri` côté Kernel ; parfois un simple identifiant de fichier, inaffichable → ignoré.
+    logoUrl: firstImageUrl(item.logoUrl, item.logoUri, src.logoUrl, src.logoUri),
     city: item.city || src.city || '',
     quartier: item.quartier || src.quartier || '',
     category: item.category || src.category || undefined,
