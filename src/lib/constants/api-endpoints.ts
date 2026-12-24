@@ -21,13 +21,6 @@ export const API_ENDPOINTS = {
   SHOP_DETAIL: (id: string) => `/api/shops/${id}`,
   SHOPS_NEARBY: `/api/shops/nearby`,
 
-  // Auth
-  AUTH_LOGIN: `/api/auth/login`,
-  AUTH_REGISTER: `/api/auth/register`,
-  AUTH_LOGOUT: `/api/auth/logout`,
-  AUTH_REFRESH: `/api/auth/refresh`,
-  AUTH_GOOGLE: `/api/auth/google`,
-
   // User
   USER_PROFILE: `/api/users/me`,
   USER_HISTORY: `/api/users/history`,

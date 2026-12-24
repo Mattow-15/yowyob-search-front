@@ -7,6 +7,8 @@ const config = [
       'max-len': 'off',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       '@next/next/no-img-element': 'off',
+      // Les liens vers /api/auth/sso/* sont de vraies navigations serveur : <Link> les préchargerait.
+      '@next/next/no-html-link-for-pages': 'off',
       'react-hooks/exhaustive-deps': 'warn',
       'react/no-unescaped-entities': 'off',
       // Règles apparues avec Next.js 16 : signalées, à corriger progressivement dans le code existant.

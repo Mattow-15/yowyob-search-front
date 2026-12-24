@@ -25,9 +25,7 @@ export default function FavorisPage() {
     const fetchFavorites = async () => {
       if (session?.user?.id) {
         try {
-          const accessToken = (session as any).user.accessToken;
-          const headers = { Authorization: `Bearer ${accessToken}` };
-          const data = await httpClient.get<any[]>(API_ENDPOINTS.USER_FAVORITES, { headers });
+          const data = await httpClient.get<any[]>(API_ENDPOINTS.USER_FAVORITES);
           setFavorites(data || []);
         } catch (error) {
           console.error("Error fetching favorites", error);

@@ -82,11 +82,11 @@ export const HeaderPublic: React.FC = () => {
           <div className="hidden lg:flex items-center gap-2">
             <YowyobProductsMenu />
             <ThemeToggle />
-            <Link href="/auth">
+            <a href="/api/auth/sso/start">
               <Button variant="primary" size="sm">
                 Connexion
               </Button>
-            </Link>
+            </a>
           </div>
 
           {/* Mobile / tablette : toggle dark/light + connexion toujours visibles,
@@ -94,8 +94,8 @@ export const HeaderPublic: React.FC = () => {
               (le panneau pleine largeur précédent était disproportionné pour son contenu). */}
           <div className="lg:hidden flex items-center gap-1">
             <ThemeToggle />
-            <Link
-              href="/auth"
+            <a
+              href="/api/auth/sso/start"
               title="Connexion"
               className="flex items-center gap-1.5 px-2 sm:px-3 h-8 sm:h-9 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition-colors"
             >
@@ -103,7 +103,7 @@ export const HeaderPublic: React.FC = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H5a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
               </svg>
               <span className="hidden sm:inline">Connexion</span>
-            </Link>
+            </a>
             <YowyobProductsMenu />
           </div>
         </div>

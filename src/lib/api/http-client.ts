@@ -4,8 +4,6 @@
  * @date 2024-12-05
  */
 
-import { getSession } from 'next-auth/react';
-
 interface ApiError {
   code: string;
   message: string;
@@ -27,58 +25,8 @@ class HttpClient {
     };
   }
 
-  private async getAuthToken(): Promise<string | null> {
-    if (typeof window === 'undefined') return null;
-
-    try {
-      // 1. Try local storage for compatibility
-      const localToken = localStorage.getItem('auth_token');
-      if (localToken) return localToken;
-
-      // 2. Try NextAuth Session
-      const session = await getSession();
-      const accessToken = (session?.user as any)?.accessToken;
-      if (accessToken) {
-        return accessToken as string;
-      }
-
-      return null;
-    } catch (error) {
-      console.warn('Cannot access auth token:', error);
-      return null;
-    }
-  }
-
-  private async buildHeaders(customHeaders?: HeadersInit): Promise<HeadersInit> {
-    let session = null;
-
-    // Safety check: getSession() from next-auth/react is for CLIENT side.
-    // Calling it on server-side within NextAuth callbacks causes infinite loops.
-    if (typeof window !== 'undefined') {
-      try {
-        session = await getSession();
-      } catch (e) {
-        console.warn('Failed to get session in HttpClient:', e);
-      }
-    }
-
-    const token = (session?.user as any)?.accessToken as string;
-    const userId = (session?.user as any)?.id as string;
-
-    const headers: HeadersInit = {
-      ...this.defaultHeaders,
-      ...customHeaders,
-    };
-
-    if (token) {
-      (headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
-    }
-
-    if (userId) {
-      (headers as Record<string, string>)['X-User-Id'] = userId;
-    }
-
-    return headers;
+  private buildHeaders(customHeaders?: HeadersInit): HeadersInit {
+    return { ...this.defaultHeaders, ...customHeaders };
   }
 
   private async handleResponse<T>(response: Response): Promise<T> {
@@ -129,7 +77,7 @@ class HttpClient {
     const response = await fetch(url, {
       method: 'GET',
       ...options,
-      headers: await this.buildHeaders(options?.headers),
+      headers: this.buildHeaders(options?.headers),
     });
 
     return this.handleResponse<T>(response);
@@ -143,7 +91,7 @@ class HttpClient {
     const response = await fetch(url, {
       method: 'POST',
       ...options,
-      headers: await this.buildHeaders(options?.headers),
+      headers: this.buildHeaders(options?.headers),
       body: data ? JSON.stringify(data) : undefined,
     });
 
@@ -158,7 +106,7 @@ class HttpClient {
     const response = await fetch(url, {
       method: 'PUT',
       ...options,
-      headers: await this.buildHeaders(options?.headers),
+      headers: this.buildHeaders(options?.headers),
       body: data ? JSON.stringify(data) : undefined,
     });
 
@@ -173,7 +121,7 @@ class HttpClient {
     const response = await fetch(url, {
       method: 'DELETE',
       ...options,
-      headers: await this.buildHeaders(options?.headers),
+      headers: this.buildHeaders(options?.headers),
     });
 
     return this.handleResponse<T>(response);
@@ -187,7 +135,7 @@ class HttpClient {
     const response = await fetch(url, {
       method,
       ...options,
-      headers: await this.buildHeaders(options?.headers),
+      headers: this.buildHeaders(options?.headers),
       body: data ? JSON.stringify(data) : undefined,
     });
 

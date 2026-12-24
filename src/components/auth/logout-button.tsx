@@ -1,21 +1,15 @@
-/**
- * Logout button component
- * @author Matteo Owona, Rouchda Yampen
- * @date 2024-12-07
- */
-
-'use client';
-
-import { signOut } from 'next-auth/react';
+/** Bouton de déconnexion : ferme la session du site et celle de YowAuth. */
 import { Button } from '@/components/ui/button';
 
-export function LogoutButton() {
+type LogoutButtonProps = Omit<React.ComponentProps<typeof Button>, 'type' | 'onClick'>;
+
+export function LogoutButton({ children = 'Déconnexion', ...buttonProps }: LogoutButtonProps) {
+  // Un formulaire, et non un lien : une déconnexion ne doit pas partir d'un simple préchargement.
   return (
-    <Button
-      variant="outline"
-      onClick={() => signOut({ callbackUrl: '/' })}
-    >
-      Déconnexion
-    </Button>
+    <form action="/api/auth/sso/logout" method="post" className={buttonProps.fullWidth ? 'w-full' : undefined}>
+      <Button variant="outline" {...buttonProps} type="submit">
+        {children}
+      </Button>
+    </form>
   );
 }

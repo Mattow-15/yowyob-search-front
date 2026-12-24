@@ -15,7 +15,6 @@ export default function MerchantPage() {
   const [listings, setListings] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const accessToken = (session as any)?.user?.accessToken;
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -25,11 +24,10 @@ export default function MerchantPage() {
 
   useEffect(() => {
     const fetchMerchantData = async () => {
-      if (session?.user?.id && accessToken) {
+      if (session?.user?.id) {
         try {
           setIsLoading(true);
-          const headers = { Authorization: `Bearer ${accessToken}` };
-          const data = await httpClient.get<any[]>(API_ENDPOINTS.LISTINGS_BY_SELLER(session.user.id), { headers });
+          const data = await httpClient.get<any[]>(API_ENDPOINTS.LISTINGS_BY_SELLER(session.user.id));
           setListings(data || []);
         } catch (error) {
           console.error("Error fetching merchant listings", error);
@@ -39,8 +37,8 @@ export default function MerchantPage() {
         }
       }
     };
-    if (session && accessToken) fetchMerchantData();
-  }, [session, accessToken]);
+    if (session) fetchMerchantData();
+  }, [session]);
 
   if (status === 'loading' || (status === 'authenticated' && isLoading)) {
     return (

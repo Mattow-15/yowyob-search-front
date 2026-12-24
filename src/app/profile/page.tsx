@@ -36,15 +36,6 @@ export default function ProfilePage() {
     city: ''
   });
 
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
-
-  const accessToken = (session as any)?.user?.accessToken;
-
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.push('/auth');
@@ -52,10 +43,9 @@ export default function ProfilePage() {
   }, [status, router]);
 
   const fetchData = React.useCallback(async () => {
-    if (session?.user?.id && accessToken) {
+    if (session?.user?.id) {
       try {
-        const headers = { Authorization: `Bearer ${accessToken}` };
-        const profile = await httpClient.get<any>(API_ENDPOINTS.USER_PROFILE, { headers });
+        const profile = await httpClient.get<any>(API_ENDPOINTS.USER_PROFILE);
         setProfileData(profile);
         setFormData({
           firstName: profile?.firstName || session.user?.name?.split(' ')[0] || '',
@@ -66,49 +56,39 @@ export default function ProfilePage() {
           city: profile?.city || ''
         });
 
-        const listings = await httpClient.get<any[]>(API_ENDPOINTS.LISTINGS_BY_SELLER(session.user.id), { headers });
+        const listings = await httpClient.get<any[]>(API_ENDPOINTS.LISTINGS_BY_SELLER(session.user.id));
         setListingCount(listings?.length || 0);
 
         try {
-          const favorites = await httpClient.get<any[]>(API_ENDPOINTS.USER_FAVORITES, { headers });
+          const favorites = await httpClient.get<any[]>(API_ENDPOINTS.USER_FAVORITES);
           setFavoriteCount(favorites?.length || 0);
         } catch (e) {
           console.warn("Favoris indisponibles");
         }
 
         try {
-          const messages = await httpClient.get<any>(`/api/users/messages/count`, { headers });
+          const messages = await httpClient.get<any>(`/api/users/messages/count`);
           setMessageCount(messages?.count || 0);
         } catch (e) {
           console.warn("Messages indisponibles");
         }
       } catch (error: any) {
         console.error("Error fetching profile data", error);
-        toast.error("Échec du chargement des données. Veuillez vous reconnecter.");
+        toast.error("Certaines informations du profil ne sont pas disponibles pour le moment.");
       }
     }
-  }, [session, accessToken]);
+  }, [session]);
 
   useEffect(() => {
-    if (session && accessToken) fetchData();
-  }, [session, accessToken, fetchData]);
+    if (session) fetchData();
+  }, [session, fetchData]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
     try {
       if (!session?.user) throw new Error("Non authentifié");
-      const accessToken = (session as any).user.accessToken as string;
-      const userId = (session as any).user?.id || '';
-      
-      const headers: Record<string, string> = { 
-        Authorization: `Bearer ${accessToken}`
-      };
-      if (userId) {
-        headers['X-User-Id'] = userId;
-      }
-      
-      await httpClient.put(API_ENDPOINTS.USER_PROFILE, formData, { headers });
+      await httpClient.put(API_ENDPOINTS.USER_PROFILE, formData);
       toast.success("Profil mis à jour avec succès !");
       setProfileData({ ...profileData, ...formData });
       setActiveTab('overview');
@@ -117,42 +97,6 @@ export default function ProfilePage() {
       toast.error(`Erreur lors de la sauvegarde : ${error.message || "Serveur inaccessible"}`);
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handlePasswordChange = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      toast.error("Les mots de passe ne correspondent pas.");
-      return;
-    }
-
-    setIsChangingPassword(true);
-    try {
-      if (!session?.user) throw new Error("Non authentifié");
-      const accessToken = (session as any).user.accessToken as string;
-      const userId = (session as any).user?.id || '';
-      
-      const headers: Record<string, string> = { 
-        Authorization: `Bearer ${accessToken}`
-      };
-      if (userId) {
-        headers['X-User-Id'] = userId;
-      }
-      
-      await httpClient.put('/api/auth/change-password', {
-        currentPassword: passwordData.currentPassword,
-        newPassword: passwordData.newPassword
-      }, { headers });
-      
-      toast.success("Mot de passe modifié avec succès !");
-      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      setActiveTab('overview');
-    } catch (error: any) {
-      console.error("Password change error:", error);
-      toast.error(`Erreur : ${error.message || "Mot de passe actuel incorrect"}`);
-    } finally {
-      setIsChangingPassword(false);
     }
   };
 
@@ -380,61 +324,13 @@ export default function ProfilePage() {
                       <svg className="w-6 h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8V7a4 4 0 00-8 0v4h8z" /></svg>
                       Sécurité du compte
                     </h2>
-                    <p className="text-gray-500 mb-8">Modifiez votre mot de passe pour sécuriser votre compte. Assurez-vous d'utiliser un mot de passe fort.</p>
-                    
-                    <form onSubmit={handlePasswordChange} className="space-y-6 max-w-xl">
-                      <div>
-                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Mot de passe actuel</label>
-                        <input
-                          type="password"
-                          className="w-full p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition-all disabled:opacity-50"
-                          value={passwordData.currentPassword}
-                          onChange={e => setPasswordData({...passwordData, currentPassword: e.target.value})}
-                          placeholder="************"
-                          required
-                        />
-                      </div>
-                      
-                      <div className="pt-4 border-t border-gray-100 dark:border-gray-800">
-                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Nouveau mot de passe</label>
-                        <input
-                          type="password"
-                          className="w-full p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition-all disabled:opacity-50"
-                          value={passwordData.newPassword}
-                          onChange={e => setPasswordData({...passwordData, newPassword: e.target.value})}
-                          placeholder="Nouveau mot de passe secret"
-                          required
-                          minLength={6}
-                        />
-                      </div>
-                      
-                      <div>
-                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Confirmer le nouveau mot de passe</label>
-                        <input
-                          type="password"
-                          className="w-full p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition-all disabled:opacity-50"
-                          value={passwordData.confirmPassword}
-                          onChange={e => setPasswordData({...passwordData, confirmPassword: e.target.value})}
-                          placeholder="Confirmer"
-                          required
-                          minLength={6}
-                        />
-                      </div>
-                      
-                      <div className="pt-6">
-                        <button
-                          type="submit"
-                          disabled={isChangingPassword}
-                          className="w-full sm:w-auto px-8 py-3 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white font-bold rounded-xl transition-all shadow-lg shadow-red-500/30 active:scale-95 flex items-center justify-center gap-2"
-                        >
-                          {isChangingPassword ? (
-                            <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Modification...</>
-                          ) : (
-                            <><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg> Modifier le mot de passe</>
-                          )}
-                        </button>
-                      </div>
-                    </form>
+                    <p className="text-gray-500 mb-8">Votre mot de passe et la vérification en deux étapes se gèrent dans votre compte Yowyob, commun à toutes les applications.</p>
+                    <a
+                      href="/api/auth/sso/account"
+                      className="inline-block px-8 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition-colors"
+                    >
+                      Ouvrir mon compte Yowyob
+                    </a>
                   </Card>
                 </div>
               )}

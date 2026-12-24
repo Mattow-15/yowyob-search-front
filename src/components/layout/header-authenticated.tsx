@@ -8,7 +8,7 @@
 import React, { useState } from 'react';
 import { useStore } from '@/store';
 import Link from 'next/link';
-import { signOut } from 'next-auth/react';
+import { LogoutButton } from '@/components/auth/logout-button';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from './theme-toggle';
 import { YowyobProductsMenu } from './yowyob-products-menu';
@@ -95,16 +95,15 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
                 Profil
               </Button>
             </Link>
-            <Button
+            <LogoutButton
               variant="secondary"
               size="sm"
-              onClick={() => signOut({ callbackUrl: '/' })}
             >
               <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
               Déconnexion
-            </Button>
+            </LogoutButton>
           </div>
 
           {/* Mobile / tablette : toggle dark/light toujours accessible, reste dans le menu déroulant */}
@@ -168,16 +167,15 @@ export const HeaderAuthenticated: React.FC<HeaderAuthenticatedProps> = ({ userNa
                   Profil
                 </Button>
               </Link>
-              <Button
+              <LogoutButton
                 variant="primary"
                 fullWidth
-                onClick={() => signOut({ callbackUrl: '/' })}
               >
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                 </svg>
                 Déconnexion
-              </Button>
+              </LogoutButton>
             </nav>
           </div>
         )}

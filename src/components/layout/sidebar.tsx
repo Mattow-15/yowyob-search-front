@@ -85,9 +85,9 @@ export const Sidebar = () => {
                     {status !== 'authenticated' ? (
                         <div className="text-center py-10 text-gray-500">
                             <p className="mb-4">Connectez-vous pour voir votre historique.</p>
-                            <Link href="/auth" className="text-blue-600 hover:underline font-medium">
+                            <a href="/api/auth/sso/start" className="text-blue-600 hover:underline font-medium">
                                 Se connecter
-                            </Link>
+                            </a>
                         </div>
                     ) : historyToShow.length === 0 ? (
                         <div className="text-center py-10 text-gray-500">

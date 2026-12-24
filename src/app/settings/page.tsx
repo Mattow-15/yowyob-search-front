@@ -1,6 +1,6 @@
 'use client';
 
-import { useSession, signOut } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { HeaderAuthenticated } from '@/components/layout/header-authenticated';
@@ -8,8 +8,8 @@ import { ConditionalLayout } from '@/components/layout/conditional-layout';
 import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { httpClient } from '@/lib/api/http-client';
 import { Footer } from '@/components/layout/footer';
+import { LogoutButton } from '@/components/auth/logout-button';
 
 export default function SettingsPage() {
     const { data: session, status } = useSession();
@@ -17,18 +17,10 @@ export default function SettingsPage() {
     const { theme, toggleTheme } = useTheme();
     
     const [loadingSettings, setLoadingSettings] = useState(false);
-    const [loadingPassword, setLoadingPassword] = useState(false);
 
     // Settings state
     const [notificationsEmail, setNotificationsEmail] = useState(true);
     const [notificationsPush, setNotificationsPush] = useState(true);
-
-    // Password state
-    const [passwordData, setPasswordData] = useState({
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: ''
-    });
 
     // Load settings from local storage
     useEffect(() => {
@@ -60,42 +52,6 @@ export default function SettingsPage() {
         }, 600);
     };
 
-    const handlePasswordChange = async (e: React.FormEvent) => {
-        e.preventDefault();
-        
-        if (passwordData.newPassword !== passwordData.confirmPassword) {
-            toast.error("Les mots de passe ne correspondent pas.");
-            return;
-        }
-
-        setLoadingPassword(true);
-        try {
-            if (!session?.user) throw new Error("Non authentifié");
-            const accessToken = (session as any).user.accessToken as string;
-            const userId = (session as any).user?.id || '';
-            
-            const headers: Record<string, string> = { 
-                Authorization: `Bearer ${accessToken}`
-            };
-            if (userId) {
-                headers['X-User-Id'] = userId;
-            }
-            
-            await httpClient.put('/api/auth/change-password', {
-                currentPassword: passwordData.currentPassword,
-                newPassword: passwordData.newPassword
-            }, { headers });
-            
-            toast.success("Votre mot de passe a été modifié avec succès !");
-            setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-        } catch (error: any) {
-            console.error("Password change error:", error);
-            toast.error(`Erreur : ${error.message || "Mot de passe actuel incorrect"}`);
-        } finally {
-            setLoadingPassword(false);
-        }
-    };
-
     if (status === 'unauthenticated') {
         return (
             <ConditionalLayout>
@@ -114,7 +70,7 @@ export default function SettingsPage() {
                             <Button
                                 variant="primary"
                                 size="lg"
-                                onClick={() => router.push('/auth')}
+                                onClick={() => window.location.assign('/api/auth/sso/start')}
                                 className="w-full font-bold shadow-lg shadow-blue-500/20 active:scale-95 transition-all"
                             >
                                 Se connecter maintenant
@@ -296,13 +252,11 @@ export default function SettingsPage() {
                                 <h3 className="font-bold text-red-800 dark:text-red-400">Déconnexion</h3>
                                 <p className="text-sm text-red-600/80 dark:text-red-400/80">Fermer votre session actuelle</p>
                             </div>
-                            <Button
-                                variant="outline"
-                                onClick={() => signOut({ callbackUrl: '/' })}
+                            <LogoutButton
                                 className="text-red-600 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/40 border-red-200 dark:border-red-900/50 font-bold"
                             >
                                 Se déconnecter
-                            </Button>
+                            </LogoutButton>
                         </div>
                     </div>
 
@@ -316,65 +270,19 @@ export default function SettingsPage() {
                             </div>
                             <div>
                                 <h2 className="text-xl font-bold text-gray-900 dark:text-white">Sécurité du Compte</h2>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">Modifier votre mot de passe</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Mot de passe et vérification</p>
                             </div>
                         </div>
 
-                        <form onSubmit={handlePasswordChange} className="space-y-6">
-                            <div>
-                                <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Mot de passe actuel</label>
-                                <input
-                                    type="password"
-                                    required
-                                    value={passwordData.currentPassword}
-                                    onChange={(e) => setPasswordData({...passwordData, currentPassword: e.target.value})}
-                                    placeholder="••••••••"
-                                    className="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                                />
-                            </div>
-                            <div className="grid md:grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Nouveau mot de passe</label>
-                                    <input
-                                        type="password"
-                                        required
-                                        minLength={6}
-                                        value={passwordData.newPassword}
-                                        onChange={(e) => setPasswordData({...passwordData, newPassword: e.target.value})}
-                                        placeholder="Min. 6 caractères"
-                                        className="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Confirmer le mot de passe</label>
-                                    <input
-                                        type="password"
-                                        required
-                                        minLength={6}
-                                        value={passwordData.confirmPassword}
-                                        onChange={(e) => setPasswordData({...passwordData, confirmPassword: e.target.value})}
-                                        placeholder="Min. 6 caractères"
-                                        className="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all"
-                                    />
-                                </div>
-                            </div>
-                            <div className="flex justify-end pt-4">
-                                <Button
-                                    type="submit"
-                                    disabled={loadingPassword}
-                                    className="bg-red-600 hover:bg-red-700 text-white font-bold shadow-md shadow-red-500/20 active:scale-95 transition-all"
-                                >
-                                    {loadingPassword ? (
-                                        <div className="flex items-center gap-2">
-                                            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                            <span>Mise à jour...</span>
-                                        </div>
-                                    ) : (
-                                        'Mettre à jour le mot de passe'
-                                    )}
-                                </Button>
-                            </div>
-                        </form>
+                        <p className="mb-6 text-gray-600 dark:text-gray-300">
+                            Votre mot de passe et la vérification en deux étapes se gèrent dans votre compte Yowyob, commun à toutes les applications.
+                        </p>
+                        <a
+                            href="/api/auth/sso/account"
+                            className="inline-block px-6 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold transition-colors"
+                        >
+                            Ouvrir mon compte Yowyob
+                        </a>
                     </div>
 
                 </div>

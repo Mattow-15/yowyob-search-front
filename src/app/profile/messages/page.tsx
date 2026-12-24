@@ -24,9 +24,7 @@ export default function MessagesPage() {
     const fetchMessages = async () => {
       if (session?.user?.id) {
         try {
-          const accessToken = (session as any).user.accessToken;
-          const headers = { Authorization: `Bearer ${accessToken}` };
-          const data = await httpClient.get<any>(`/api/users/messages/count`, { headers });
+          const data = await httpClient.get<any>(`/api/users/messages/count`);
           setMessagesCount(data?.count || 0);
         } catch (error) {
           console.error("Error fetching messages", error);
