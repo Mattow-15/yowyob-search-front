@@ -3,7 +3,7 @@ import type { PendingLogin, YowAuthSsoConfig } from './yowauth-sso';
 
 export const CALLBACK_PATH = '/auth/callback';
 export const PENDING_COOKIE = 'yowyob-search-sso';
-const DEFAULT_RETURN_PATH = '/home';
+const DEFAULT_RETURN_PATH = '/';
 
 /** Connexion en cours, gardée dans un cookie le temps de l'aller-retour vers YowAuth. */
 export interface PendingSso extends PendingLogin {
@@ -51,7 +51,7 @@ export function decodePending(value?: string): PendingSso | null {
 export function toLocalPath(value: unknown): string {
   if (typeof value !== 'string' || !value.startsWith('/')) return DEFAULT_RETURN_PATH;
   const url = URL.canParse(value, 'http://site') ? new URL(value, 'http://site') : null;
-  if (url?.origin !== 'http://site' || url.pathname === '/' || /^\/(auth|api)(\/|$)/.test(url.pathname)) {
+  if (url?.origin !== 'http://site' || /^\/(auth|api)(\/|$)/.test(url.pathname)) {
     return DEFAULT_RETURN_PATH;
   }
   return url.pathname + url.search;

@@ -22,7 +22,7 @@ function explainError(code: string): string {
 
 export default async function AuthPage({ searchParams }: { searchParams: Promise<{ erreur?: string }> }) {
   const { erreur } = await searchParams;
-  if (!erreur && (await auth())) redirect('/home');
+  if (!erreur && (await auth())) redirect('/');
 
   // Liens ordinaires : ces adresses sont des routes serveur qui redirigent vers YowAuth, pas des pages.
   return (
