@@ -53,14 +53,3 @@ export interface SearchResponse {
   page: number;
   size: number;
 }
-
-export interface AiSearchResponse {
-  aiAnswer: string;
-  intent: string;
-  rewrittenQuery: string;
-  sources: SearchResult[];
-  subQueries?: string[];
-  processingTimeMs: number;
-  aiMode: boolean;
-  success?: boolean;
-}

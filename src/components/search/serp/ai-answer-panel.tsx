@@ -11,22 +11,37 @@ interface ChatMessage {
 }
 
 interface AiAnswerPanelProps {
-  aiAnswer: string;
-  intent: string;
-  rewrittenQuery: string;
+  query: string;
   sources: SearchResult[];
-  processingTimeMs: number;
   userCity?: string;
   onSourceClick?: (source: SearchResult) => void;
   onClose?: () => void;
 }
 
-interface ContextDoc {
-  title?: string; name?: string;
-  category?: string; city?: string;
-  phone?: string; website?: string;
-  rating?: number; street?: string;
-  source?: string;
+/** Durée lisible : « 3 minutes », « 2 heures ». */
+function formatWait(seconds: number): string {
+  if (seconds < 90) return 'une minute';
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes < 60) return `${minutes} minutes`;
+  const hours = Math.ceil(minutes / 60);
+  return hours === 1 ? 'une heure' : `${hours} heures`;
+}
+
+/** Explication affichée quand l'IA ne peut pas répondre ; la recherche, elle, marche toujours. */
+function explainFailure(code?: string, retryAfterSeconds?: number): string {
+  const wait = retryAfterSeconds ? ` dans environ ${formatWait(retryAfterSeconds)}` : ' un peu plus tard';
+  switch (code) {
+    case 'quota':
+      return `L'IA a atteint sa limite d'utilisation. Elle sera de nouveau disponible${wait}. Les résultats de votre recherche restent affichés ci-dessous.`;
+    default:
+      return "L'IA est momentanément indisponible. Les résultats de votre recherche restent affichés ci-dessous.";
+  }
+}
+
+/** Seules les informations utiles à la réponse sont envoyées au modèle. */
+function toContextDoc(item: SearchResult) {
+  const { title, name, category, city, street, rating, openingHours, phone, website, collection } = item;
+  return { title, name, category, city, street, rating, openingHours, phone, website, collection };
 }
 
 // ── Markdown léger ────────────────────────────────────────────────
@@ -134,90 +149,82 @@ function SparkleIcon({ size = 20 }: { size?: number }) {
 }
 
 // ── Main component ────────────────────────────────────────────────
-export function AiAnswerPanel({
-  aiAnswer: _backendAnswer,
-  intent: _intent,
-  rewrittenQuery,
-  sources,
-  processingTimeMs: _ms,
-  userCity,
-  onSourceClick,
-  onClose,
-}: AiAnswerPanelProps) {
+export function AiAnswerPanel({ query, sources, userCity, onSourceClick, onClose }: AiAnswerPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [initialized, setInitialized] = useState(false);
-  const [groqAvailable, setGroqAvailable] = useState<boolean | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const startedRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (initialized) return;
-    setInitialized(true);
-    generateResponse([], true);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (expanded) bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (expanded) bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [messages, expanded]);
 
-  const generateResponse = useCallback(async (history: ChatMessage[], isInitial = false) => {
-    setLoading(true);
-    setMessages(prev => [...prev, { role: 'assistant', content: '', streaming: true }]);
+  /** Demande la suite de la conversation ; `history` vide = premier aperçu. */
+  const askAi = useCallback(
+    async (history: ChatMessage[]) => {
+      setLoading(true);
+      setFailure(null);
+      setMessages([...history, { role: 'assistant', content: '', streaming: true }]);
+      let answer = '';
 
-    try {
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: rewrittenQuery,
-          context: sources as unknown as ContextDoc[],
-          history: isInitial ? [] : history,
-          userCity,
-        }),
-      });
-
-      if (!res.ok) {
-        if (res.status === 503) {
-          setGroqAvailable(false);
-          const fallback = _backendAnswer || 'Configurez GROQ_API_KEY dans .env.local pour activer la synthèse IA.';
-          setMessages(prev => [...prev.slice(0, -1), { role: 'assistant', content: fallback }]);
+      try {
+        const res = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query,
+            context: sources.slice(0, 12).map(toContextDoc),
+            history: history.map(({ role, content }) => ({ role, content })),
+            userCity,
+          }),
+        });
+        if (!res.ok || !res.body) {
+          const error = await res.json().catch(() => null);
+          setFailure(explainFailure(error?.code, error?.retryAfterSeconds));
+          setMessages(history);
           return;
         }
-        throw new Error('Erreur serveur');
-      }
 
-      setGroqAvailable(true);
-      const reader = res.body!.getReader();
-      const decoder = new TextDecoder();
-      let full = '';
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        full += decoder.decode(value, { stream: true });
-        setMessages(prev => [...prev.slice(0, -1), { role: 'assistant', content: full, streaming: true }]);
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          answer += decoder.decode(value, { stream: true });
+          setMessages([...history, { role: 'assistant', content: answer, streaming: true }]);
+        }
+        setMessages([...history, { role: 'assistant', content: answer }]);
+      } catch {
+        // Coupure en cours de route : on garde ce qui est déjà arrivé.
+        setMessages(answer ? [...history, { role: 'assistant', content: answer }] : history);
+        setFailure(answer ? 'La réponse a été interrompue.' : explainFailure());
+      } finally {
+        setLoading(false);
       }
-      setMessages(prev => [...prev.slice(0, -1), { role: 'assistant', content: full }]);
-    } catch {
-      setMessages(prev => [...prev.slice(0, -1), { role: 'assistant', content: 'Une erreur est survenue.' }]);
-    } finally {
-      setLoading(false);
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
-  }, [rewrittenQuery, sources, _backendAnswer, userCity]);
+    },
+    [query, sources, userCity]
+  );
+
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    askAi([]);
+  }, [askAi]);
+
+  /** Relance la dernière demande restée sans réponse complète. */
+  const handleRetry = () => askAi(messages[messages.length - 1]?.role === 'user' ? messages : messages.slice(0, -1));
 
   const handleSend = async () => {
     const text = input.trim();
     if (!text || loading) return;
     setInput('');
     setExpanded(true);
-    const next: ChatMessage[] = [...messages, { role: 'user', content: text }];
-    setMessages(next);
-    await generateResponse(next);
+    await askAi([...messages, { role: 'user', content: text }]);
+    inputRef.current?.focus();
   };
 
   const handleKey = (e: React.KeyboardEvent) => {
@@ -270,7 +277,7 @@ export function AiAnswerPanel({
 
       {/* ── Réponse initiale ── */}
       <div className="px-5 pb-2">
-        {!firstMessage || firstMessage.streaming ? (
+        {loading && !firstMessage?.content ? (
           <div className="flex gap-2 items-center py-3 px-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/20">
             <div className="flex gap-1">
               {[0, 120, 240].map(d => (
@@ -281,7 +288,7 @@ export function AiAnswerPanel({
             </div>
             <span className="text-[13px] text-blue-500 dark:text-blue-400">L&apos;IA analyse les résultats…</span>
           </div>
-        ) : (
+        ) : firstMessage?.role === 'assistant' && (
           <div className="font-roboto rounded-xl bg-gradient-to-br from-blue-50/40 to-transparent dark:from-blue-950/10 dark:to-transparent px-4 py-3 border border-blue-100/60 dark:border-blue-900/20">
             <Prose text={firstMessage?.content ?? ''} />
             {firstMessage?.streaming && (
@@ -353,6 +360,18 @@ export function AiAnswerPanel({
         </div>
       )}
 
+      {failure && (
+        <div
+          role="status"
+          className="mx-5 mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-sm"
+        >
+          <span className="flex-1 min-w-[220px]">{failure}</span>
+          <button onClick={handleRetry} className="font-medium underline underline-offset-2">
+            Réessayer
+          </button>
+        </div>
+      )}
+
       {/* ── Barre de question de suivi (style Google) ── */}
       <div className="px-4 pb-4 pt-1">
         <div className="flex items-center gap-3 rounded-full border border-[#dde3ea] dark:border-gray-600 bg-white dark:bg-gray-800 px-4 py-2.5 hover:border-blue-300 dark:hover:border-blue-700 focus-within:border-blue-400 dark:focus-within:border-blue-500 focus-within:shadow-[0_0_0_2px_rgba(66,133,244,0.12)] transition-all">
@@ -364,7 +383,7 @@ export function AiAnswerPanel({
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKey}
             placeholder="Poser une question de suivi"
-            disabled={loading || groqAvailable === false}
+            disabled={loading || firstMessage?.role !== 'assistant'}
             className="flex-1 text-[14px] text-gray-700 dark:text-gray-300 bg-transparent outline-none placeholder-gray-400 dark:placeholder-gray-500 disabled:opacity-40"
           />
           {input.trim() && (

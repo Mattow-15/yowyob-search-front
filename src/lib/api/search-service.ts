@@ -4,7 +4,8 @@
 
 import { httpClient } from './http-client';
 import { API_ENDPOINTS } from '../constants/api-endpoints';
-import { SearchResult, AiSearchResponse } from '@/types/search';
+import { SearchResult } from '@/types/search';
+import { firstImageUrl, firstWebsite } from '../utils/website';
 
 interface SearchFilters {
   query: string;
@@ -51,13 +52,25 @@ function parseLocation(item: any): { lat: number; lng: number } | undefined {
   return undefined;
 }
 
+/**
+ * Nom d'un document, selon les champs des différentes sources (`displayName` pour les organisations du
+ * Kernel). Même ordre que le titre calculé par le backend, que la fiche détaillée ne reçoit pas.
+ */
+function getName(item: any): string | undefined {
+  const src = item.source && typeof item.source === 'object' ? item.source : {};
+  for (const doc of [item, src]) {
+    const name = doc.name || doc.title || doc.displayName || doc.longName || doc.shortName;
+    if (name) return name;
+  }
+  return undefined;
+}
+
 /** Rejette les documents sans titre exploitable (données de test/incomplètes dans l'index)
  *  plutôt que de les afficher avec un intitulé factice "Sans nom".
  *  Exportée pour le même besoin que normalizeSearchResult : réutilisée telle quelle
  *  par le fetch serveur (SSR) de la page de résultats. */
 export function hasRealName(item: any): boolean {
-  const src = item.source && typeof item.source === 'object' ? item.source : {};
-  return Boolean(item.name || item.title || src.name);
+  return Boolean(getName(item));
 }
 
 /** Normalise un hit API sans injecter de PII fictive (règle d'or checklist §4).
@@ -67,6 +80,8 @@ export function normalizeSearchResult(item: any): SearchResult {
   const location = parseLocation(item);
   // SearchDoc stores original payload in item.source (object) — extract top-level fields from it
   const src = item.source && typeof item.source === 'object' ? item.source : {};
+  // Le Kernel nomme ce champ `websiteUrl`, les autres sources `website`.
+  const website = firstWebsite(item.website, item.websiteUrl, src.website, src.websiteUrl);
   const shop = item.shop
     ? {
         ...item.shop,
@@ -81,7 +96,7 @@ export function normalizeSearchResult(item: any): SearchResult {
     // interne, ex. "KERNEL_ORG" / "YOWYOB_PRODUCT") — on remonte ce discriminant en
     // chaîne au niveau racine pour que les checks `result.source === 'YOWYOB_PRODUCT'` marchent.
     source: (typeof item.source === 'string' ? item.source : src.source) || undefined,
-    name: item.name || item.title || src.name || 'Sans nom',
+    name: getName(item) || 'Sans nom',
     type:
       (item.type?.toLowerCase() === 'listing'
         ? 'product'
@@ -92,14 +107,15 @@ export function normalizeSearchResult(item: any): SearchResult {
     ...(shop ? { shop } : {}),
     ...(location ? { location } : {}),
     phone: item.phone || src.phone || undefined,
-    website: item.website || src.website || undefined,
-    logoUrl: item.logoUrl || src.logoUrl || undefined,
+    website,
+    // `logoUri` côté Kernel ; parfois un simple identifiant de fichier, inaffichable → ignoré.
+    logoUrl: firstImageUrl(item.logoUrl, item.logoUri, src.logoUrl, src.logoUri),
     city: item.city || src.city || '',
     quartier: item.quartier || src.quartier || '',
     category: item.category || src.category || undefined,
     description: item.description || src.description || undefined,
     tags: item.tags || [item.category || src.category].filter(Boolean) || [],
-    detailsUrl: item.website || src.website || item.logoUrl || src.logoUrl || `/search/${item.id}`,
+    detailsUrl: website || `/search/${item.id}`,
   };
 }
 
@@ -157,39 +173,6 @@ class SearchService {
     } catch (error) {
       console.error('Nearby search failed:', error);
       return [];
-    }
-  }
-
-  async searchAi(query: string, city?: string): Promise<AiSearchResponse & { success: boolean }> {
-    try {
-      const params = new URLSearchParams();
-      if (query) params.append('q', query);
-      if (city) params.append('city', city);
-
-      const response = await httpClient.get<any>(`${API_ENDPOINTS.SEARCH}/ai?${params.toString()}`);
-
-      const sources = (response.sources || []).filter(hasRealName).map(normalizeSearchResult);
-
-      return {
-        aiAnswer: response.aiAnswer || '',
-        intent: response.intent || 'GENERAL',
-        rewrittenQuery: response.rewrittenQuery || query,
-        sources,
-        processingTimeMs: response.processingTimeMs || 0,
-        aiMode: response.aiMode || false,
-        success: true
-      };
-    } catch (error) {
-      console.error('AI search failed:', error);
-      return {
-        aiAnswer: '',
-        intent: 'GENERAL',
-        rewrittenQuery: query,
-        sources: [],
-        processingTimeMs: 0,
-        aiMode: false,
-        success: false
-      };
     }
   }
 

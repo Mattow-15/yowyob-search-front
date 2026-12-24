@@ -2,6 +2,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { SearchResult } from '@/types/search';
+import { FallbackImage } from '@/components/ui/fallback-image';
 import { StarRating } from './star-rating';
 import { Globe, Phone, MapPin, Clock, ExternalLink, BadgeCheck, Navigation } from 'lucide-react';
 import { getDirectionsUrl, openDirections } from './get-directions-url';
@@ -26,19 +27,12 @@ export function BusinessProfilePanel({ item, onClose }: BusinessProfilePanelProp
     <div className="bg-white dark:bg-gray-800 border border-[#dadce0] dark:border-gray-700 rounded-2xl overflow-hidden shadow-md sticky top-6">
       {/* Image gallery */}
       <div className="relative h-48 w-full bg-gray-100 dark:bg-gray-700">
-        {displayImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={displayImage}
-            alt={item.title || item.name}
-            className="w-full h-full object-cover"
-            onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-          />
-        ) : (
-          <div className="flex items-center justify-center h-full text-5xl">
-            🏪
-          </div>
-        )}
+        <FallbackImage
+          src={displayImage || item.logoUrl}
+          alt={item.title || item.name || ''}
+          className={displayImage ? 'w-full h-full object-cover' : 'w-full h-full object-contain p-6'}
+          fallback={<div className="flex items-center justify-center h-full text-5xl">🏪</div>}
+        />
         {onClose && (
           <button
             onClick={onClose}
